@@ -2,6 +2,9 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
+	"sync"
+	"time"
 )
 
 const (
@@ -11,30 +14,75 @@ const (
 
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
-	// ваш код здесь
+	if size < 0 {
+		return nil
+	}
+	randomSlice := make([]int, size)
+	for i := range randomSlice {
+		randomSlice[i] = rand.Int()
+	}
+	return randomSlice
 }
 
 // maximum returns the maximum number of elements.
 func maximum(data []int) int {
-	// ваш код здесь
+	var maxInt = 0
+	for _, v := range data {
+		maxInt = max(maxInt, v)
+	}
+	return maxInt
 }
 
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
-	// ваш код здесь
+	var wg sync.WaitGroup
+
+	sliceLength := (len(data) / CHUNKS) + 1
+	maximums := make([]int, CHUNKS)
+	var chunkSlice []int
+
+	for i := 0; i < CHUNKS; i++ {
+		startSlice := i * sliceLength
+
+		switch {
+		case len(data) < startSlice+sliceLength:
+			chunkSlice = data[startSlice:]
+		default:
+			chunkSlice = data[startSlice : startSlice+sliceLength]
+		}
+
+		wg.Add(1)
+		go func(slice []int) {
+			defer wg.Done()
+
+			max := maximum(slice)
+
+			maximums[i] = max
+		}(chunkSlice)
+	}
+
+	wg.Wait()
+	max := maximum(maximums)
+	return max
 }
 
 func main() {
-	fmt.Printf("Генерируем %d целых чисел", SIZE)
-	// ваш код здесь
+	fmt.Printf("Генерируем %d целых чисел\n", SIZE)
+	slice := generateRandomElements(SIZE)
 
 	fmt.Println("Ищем максимальное значение в один поток")
-	// ваш код здесь
+	start := time.Now()
+	max := maximum(slice)
+	end := time.Now()
+	elapsed := end.Sub(start).Milliseconds()
 
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 
-	fmt.Printf("Ищем максимальное значение в %d потоков", CHUNKS)
-	// ваш код здесь
+	fmt.Printf("Ищем максимальное значение в %d потоков\n", CHUNKS)
+	start = time.Now()
+	max = maxChunks(slice)
+	end = time.Now()
+	elapsed = end.Sub(start).Milliseconds()
 
 	fmt.Printf("Максимальное значение элемента: %d\nВремя поиска: %d ms\n", max, elapsed)
 }
