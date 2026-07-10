@@ -15,7 +15,7 @@ const (
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
 	if size < 0 {
-		return []int{}
+		return nil
 	}
 	randomSlice := make([]int, size)
 	for i := range randomSlice {
@@ -36,10 +36,9 @@ func maximum(data []int) int {
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
 	var wg sync.WaitGroup
-	var mu sync.Mutex
 
 	sliceLength := (len(data) / CHUNKS) + 1
-	var maximums []int
+	maximums := make([]int, CHUNKS)
 	var chunkSlice []int
 
 	for i := 0; i < CHUNKS; i++ {
@@ -58,10 +57,7 @@ func maxChunks(data []int) int {
 
 			max := maximum(slice)
 
-			mu.Lock()
-			defer mu.Unlock()
-
-			maximums = append(maximums, max)
+			maximums[i] = max
 		}(chunkSlice)
 	}
 
